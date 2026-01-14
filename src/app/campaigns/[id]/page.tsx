@@ -110,7 +110,7 @@ export default async function CampaignDashboard({
       </div>
 
       {/* Filters */}
-      <LeadFilters currentSearch={search} currentStatus={status} currentSort={sort} />
+      <LeadFilters campaignId={campaignId} currentSearch={search} currentStatus={status} currentSort={sort} />
 
       {/* Leads Table */}
       <div className="bg-white rounded-lg border border-gray-200 overflow-hidden overflow-x-auto">

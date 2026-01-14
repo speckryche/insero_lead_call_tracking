@@ -4,12 +4,13 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
 interface LeadFiltersProps {
+  campaignId: number;
   currentSearch: string;
   currentStatus: string;
   currentSort: string;
 }
 
-export function LeadFilters({ currentSearch, currentStatus, currentSort }: LeadFiltersProps) {
+export function LeadFilters({ campaignId, currentSearch, currentStatus, currentSort }: LeadFiltersProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
@@ -43,7 +44,7 @@ export function LeadFilters({ currentSearch, currentStatus, currentSort }: LeadF
     }
 
     startTransition(() => {
-      router.push(`/?${params.toString()}`);
+      router.push(`/campaigns/${campaignId}?${params.toString()}`);
     });
   };
 
