@@ -5,33 +5,40 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { importLeads, createCampaign, getCampaigns } from '@/lib/actions';
 import { Campaign } from '@/lib/supabase';
 
-// Available fields that can be mapped
-const AVAILABLE_FIELDS = [
-  { key: 'company_name', label: 'Company Name', required: true },
-  { key: 'first_name', label: 'First Name', required: true },
-  { key: 'last_name', label: 'Last Name', required: false },
-  { key: 'email_address', label: 'Email Address', required: false },
-  { key: 'direct_phone_number', label: 'Direct Phone', required: false },
-  { key: 'mobile_phone', label: 'Mobile Phone', required: false },
-  { key: 'company_hq_phone', label: 'Company HQ Phone', required: false },
-  { key: 'job_title', label: 'Job Title', required: false },
-  { key: 'job_function', label: 'Job Function', required: false },
-  { key: 'job_start_date', label: 'Job Start Date', required: false },
-  { key: 'website', label: 'Website', required: false },
-  { key: 'company_street_address', label: 'Street Address', required: false },
-  { key: 'company_city', label: 'City', required: false },
-  { key: 'company_state', label: 'State', required: false },
-  { key: 'company_zip_code', label: 'Zip Code', required: false },
-  { key: 'employees', label: 'Employees', required: false },
-  { key: 'number_of_locations', label: 'Number of Locations', required: false },
-  { key: 'annual_revenue', label: 'Annual Revenue', required: false },
-  { key: 'primary_industry', label: 'Primary Industry', required: false },
-  { key: 'primary_sub_industry', label: 'Primary Sub-Industry', required: false },
-  { key: 'linkedin_contact_profile_url', label: 'LinkedIn Contact URL', required: false },
-  { key: 'linkedin_company_profile_url', label: 'LinkedIn Company URL', required: false },
-  { key: 'facebook_company_profile_url', label: 'Facebook URL', required: false },
-  { key: 'twitter_company_profile_url', label: 'Twitter URL', required: false },
+// Company fields (used for matching/deduplication)
+const COMPANY_FIELDS = [
+  { key: 'company_name', label: 'Company Name', required: true, group: 'company' },
+  { key: 'company_street_address', label: 'Street Address', required: false, group: 'company' },
+  { key: 'company_city', label: 'City', required: false, group: 'company' },
+  { key: 'company_state', label: 'State', required: false, group: 'company' },
+  { key: 'company_zip_code', label: 'Zip Code', required: false, group: 'company' },
+  { key: 'company_hq_phone', label: 'Company HQ Phone', required: false, group: 'company' },
+  { key: 'website', label: 'Website', required: false, group: 'company' },
+  { key: 'employees', label: 'Employees', required: false, group: 'company' },
+  { key: 'number_of_locations', label: 'Number of Locations', required: false, group: 'company' },
+  { key: 'annual_revenue', label: 'Annual Revenue', required: false, group: 'company' },
+  { key: 'primary_industry', label: 'Primary Industry', required: false, group: 'company' },
+  { key: 'primary_sub_industry', label: 'Primary Sub-Industry', required: false, group: 'company' },
+  { key: 'linkedin_company_profile_url', label: 'LinkedIn Company URL', required: false, group: 'company' },
+  { key: 'facebook_company_profile_url', label: 'Facebook URL', required: false, group: 'company' },
+  { key: 'twitter_company_profile_url', label: 'Twitter URL', required: false, group: 'company' },
 ];
+
+// Contact fields
+const CONTACT_FIELDS = [
+  { key: 'first_name', label: 'First Name', required: true, group: 'contact' },
+  { key: 'last_name', label: 'Last Name', required: false, group: 'contact' },
+  { key: 'email_address', label: 'Email Address', required: false, group: 'contact' },
+  { key: 'direct_phone_number', label: 'Direct Phone', required: false, group: 'contact' },
+  { key: 'mobile_phone', label: 'Mobile Phone', required: false, group: 'contact' },
+  { key: 'job_title', label: 'Job Title', required: false, group: 'contact' },
+  { key: 'job_function', label: 'Job Function', required: false, group: 'contact' },
+  { key: 'job_start_date', label: 'Job Start Date', required: false, group: 'contact' },
+  { key: 'linkedin_contact_profile_url', label: 'LinkedIn Contact URL', required: false, group: 'contact' },
+];
+
+// All fields combined
+const AVAILABLE_FIELDS = [...COMPANY_FIELDS, ...CONTACT_FIELDS];
 
 type Step = 'campaign' | 'upload' | 'mapping' | 'importing';
 
@@ -253,7 +260,13 @@ export function ImportForm() {
       });
 
       const result = await importLeads(campaignId, leadsData);
-      router.push(`/campaigns/${campaignId}?imported=${result.count}`);
+      const params = new URLSearchParams();
+      params.set('companies', String(result.count));
+      params.set('contacts', String(result.contactsCreated));
+      if (result.duplicatesSkipped > 0) {
+        params.set('duplicates', String(result.duplicatesSkipped));
+      }
+      router.push(`/campaigns/${campaignId}?${params.toString()}`);
     } catch (err) {
       setError('Error importing leads. Please try again.');
       setStep('mapping');

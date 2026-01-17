@@ -15,7 +15,14 @@ async function requireAuth() {
 }
 
 type Params = Promise<{ id: string }>;
-type SearchParams = Promise<{ search?: string; status?: string; sort?: string }>;
+type SearchParams = Promise<{
+  search?: string;
+  status?: string;
+  sort?: string;
+  companies?: string;
+  contacts?: string;
+  duplicates?: string;
+}>;
 
 export default async function CampaignDashboard({
   params,
@@ -41,6 +48,12 @@ export default async function CampaignDashboard({
   const search = searchParamsResolved.search || '';
   const status = searchParamsResolved.status || 'all';
   const sort = searchParamsResolved.sort || 'default';
+
+  // Import result params
+  const importedCompanies = searchParamsResolved.companies ? parseInt(searchParamsResolved.companies, 10) : null;
+  const importedContacts = searchParamsResolved.contacts ? parseInt(searchParamsResolved.contacts, 10) : null;
+  const duplicatesSkipped = searchParamsResolved.duplicates ? parseInt(searchParamsResolved.duplicates, 10) : null;
+  const showImportBanner = importedCompanies !== null || importedContacts !== null;
 
   const [leads, stats] = await Promise.all([
     getLeads(campaignId, search, status, sort),
@@ -80,6 +93,33 @@ export default async function CampaignDashboard({
           Add Leads
         </Link>
       </div>
+
+      {/* Import Success Banner */}
+      {showImportBanner && (
+        <div className="mb-6 bg-green-50 border border-green-200 rounded-lg p-4">
+          <div className="flex items-start">
+            <div className="flex-shrink-0">
+              <svg className="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+              </svg>
+            </div>
+            <div className="ml-3">
+              <h3 className="text-sm font-medium text-green-800">Import Complete</h3>
+              <div className="mt-1 text-sm text-green-700">
+                {importedCompanies !== null && importedCompanies > 0 && (
+                  <span>{importedCompanies} new {importedCompanies === 1 ? 'company' : 'companies'} created. </span>
+                )}
+                {importedContacts !== null && importedContacts > 0 && (
+                  <span>{importedContacts} {importedContacts === 1 ? 'contact' : 'contacts'} added. </span>
+                )}
+                {duplicatesSkipped !== null && duplicatesSkipped > 0 && (
+                  <span className="text-amber-700">{duplicatesSkipped} duplicate {duplicatesSkipped === 1 ? 'contact' : 'contacts'} skipped.</span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
@@ -132,16 +172,16 @@ export default async function CampaignDashboard({
                   Company
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Contact
+                  Primary Contact
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Contacts
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   City
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Emp
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Loc
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Status
@@ -151,43 +191,53 @@ export default async function CampaignDashboard({
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {leads.map((lead) => (
-                <tr key={lead.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3">
-                    <div className="font-medium text-gray-900">{lead.companyName}</div>
-                    <div className="text-xs text-gray-500">{lead.primaryIndustry}</div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="text-gray-900">
-                      {lead.firstName} {lead.lastName}
-                    </div>
-                    <div className="text-xs text-gray-500">{lead.jobTitle}</div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="text-gray-900">{lead.companyCity}</div>
-                    <div className="text-xs text-gray-500">{lead.companyState}</div>
-                  </td>
-                  <td className="px-4 py-3 text-gray-900">{lead.employees || '-'}</td>
-                  <td className="px-4 py-3 text-gray-900">{lead.numberOfLocations || '-'}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                        statusColors[lead.status] || statusColors.new
-                      }`}
-                    >
-                      {statusLabels[lead.status] || lead.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Link
-                      href={`/leads/${lead.id}`}
-                      className="text-blue-600 hover:text-blue-800 font-medium"
-                    >
-                      View
-                    </Link>
-                  </td>
-                </tr>
-              ))}
+              {leads.map((lead) => {
+                const primaryContact = lead.primaryContact;
+                const contactName = primaryContact
+                  ? [primaryContact.firstName, primaryContact.lastName].filter(Boolean).join(' ')
+                  : '-';
+                return (
+                  <tr key={lead.id} className="hover:bg-gray-50">
+                    <td className="px-4 py-3">
+                      <div className="font-medium text-gray-900">{lead.companyName}</div>
+                      <div className="text-xs text-gray-500">{lead.primaryIndustry}</div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="text-gray-900">{contactName}</div>
+                      {primaryContact?.jobTitle && (
+                        <div className="text-xs text-gray-500">{primaryContact.jobTitle}</div>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-gray-900">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                        {lead.contactCount || 0}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="text-gray-900">{lead.companyCity}</div>
+                      <div className="text-xs text-gray-500">{lead.companyState}</div>
+                    </td>
+                    <td className="px-4 py-3 text-gray-900">{lead.employees || '-'}</td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                          statusColors[lead.status] || statusColors.new
+                        }`}
+                      >
+                        {statusLabels[lead.status] || lead.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Link
+                        href={`/leads/${lead.id}`}
+                        className="text-blue-600 hover:text-blue-800 font-medium"
+                      >
+                        View
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}

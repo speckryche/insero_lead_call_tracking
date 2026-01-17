@@ -9,21 +9,8 @@ export const leads = sqliteTable('leads', {
   employees: text('employees'),
   website: text('website'),
 
-  // Contact info
-  firstName: text('first_name'),
-  lastName: text('last_name'),
-  jobTitle: text('job_title'),
-  jobStartDate: text('job_start_date'),
-  jobFunction: text('job_function'),
-
-  // Phone numbers
+  // Phone numbers (company-level)
   companyHqPhone: text('company_hq_phone'),
-  directPhoneNumber: text('direct_phone_number'),
-  mobilePhone: text('mobile_phone'),
-
-  // Email & social
-  emailAddress: text('email_address'),
-  linkedinContactProfileUrl: text('linkedin_contact_profile_url'),
 
   // Address
   companyStreetAddress: text('company_street_address'),
@@ -47,9 +34,36 @@ export const leads = sqliteTable('leads', {
   updatedAt: text('updated_at'),
 });
 
+export const contacts = sqliteTable('contacts', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  leadId: integer('lead_id').notNull().references(() => leads.id, { onDelete: 'cascade' }),
+
+  // Contact info
+  firstName: text('first_name'),
+  lastName: text('last_name'),
+  jobTitle: text('job_title'),
+  jobStartDate: text('job_start_date'),
+  jobFunction: text('job_function'),
+
+  // Phone numbers
+  directPhoneNumber: text('direct_phone_number'),
+  mobilePhone: text('mobile_phone'),
+
+  // Email & social
+  emailAddress: text('email_address'),
+  linkedinContactProfileUrl: text('linkedin_contact_profile_url'),
+
+  // Primary contact flag (stored as 0/1 in SQLite)
+  isPrimary: integer('is_primary', { mode: 'boolean' }).notNull().default(false),
+
+  createdAt: text('created_at'),
+  updatedAt: text('updated_at'),
+});
+
 export const activities = sqliteTable('activities', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   leadId: integer('lead_id').notNull().references(() => leads.id, { onDelete: 'cascade' }),
+  contactId: integer('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
 
   contactMethod: text('contact_method').notNull(),
   notes: text('notes'),
@@ -59,5 +73,7 @@ export const activities = sqliteTable('activities', {
 
 export type Lead = typeof leads.$inferSelect;
 export type NewLead = typeof leads.$inferInsert;
+export type Contact = typeof contacts.$inferSelect;
+export type NewContact = typeof contacts.$inferInsert;
 export type Activity = typeof activities.$inferSelect;
 export type NewActivity = typeof activities.$inferInsert;

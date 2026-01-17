@@ -1,7 +1,37 @@
-import { NewLead } from './supabase';
+import { NewLead, NewContact } from './supabase';
+
+// Combined type for import data (company + contact fields)
+export interface ImportRowData {
+  // Company fields
+  company_name?: string;
+  number_of_locations?: string;
+  employees?: string;
+  website?: string;
+  company_hq_phone?: string;
+  company_street_address?: string;
+  company_city?: string;
+  company_state?: string;
+  company_zip_code?: string;
+  annual_revenue?: string;
+  primary_industry?: string;
+  primary_sub_industry?: string;
+  linkedin_company_profile_url?: string;
+  facebook_company_profile_url?: string;
+  twitter_company_profile_url?: string;
+  // Contact fields
+  first_name?: string;
+  last_name?: string;
+  job_title?: string;
+  job_start_date?: string;
+  job_function?: string;
+  direct_phone_number?: string;
+  mobile_phone?: string;
+  email_address?: string;
+  linkedin_contact_profile_url?: string;
+}
 
 // Map CSV headers to database field names (snake_case)
-const headerMap: Record<string, keyof NewLead> = {
+const headerMap: Record<string, keyof ImportRowData> = {
   'Company Name': 'company_name',
   'Number of Locations': 'number_of_locations',
   'Employees': 'employees',
@@ -28,7 +58,7 @@ const headerMap: Record<string, keyof NewLead> = {
   'Twitter Company Profile URL': 'twitter_company_profile_url',
 };
 
-export function parseCSV(csvText: string): NewLead[] {
+export function parseCSV(csvText: string): ImportRowData[] {
   const lines = csvText.trim().split('\n');
   if (lines.length < 2) return [];
 
@@ -36,29 +66,28 @@ export function parseCSV(csvText: string): NewLead[] {
   const delimiter = lines[0].includes('\t') ? '\t' : ',';
 
   const headers = parseCSVLine(lines[0], delimiter);
-  const leads: NewLead[] = [];
+  const rows: ImportRowData[] = [];
 
   for (let i = 1; i < lines.length; i++) {
     const values = parseCSVLine(lines[i], delimiter);
     if (values.length === 0 || values.every((v) => !v.trim())) continue;
 
-    const lead: Partial<NewLead> = {};
+    const row: ImportRowData = {};
 
     headers.forEach((header, index) => {
       const fieldName = headerMap[header.trim()];
       if (fieldName && values[index]) {
-        (lead as Record<string, string>)[fieldName] = values[index].trim();
+        row[fieldName] = values[index].trim();
       }
     });
 
     // Only add if we have at least a company name
-    if (lead.company_name) {
-      lead.status = 'new';
-      leads.push(lead as NewLead);
+    if (row.company_name) {
+      rows.push(row);
     }
   }
 
-  return leads;
+  return rows;
 }
 
 function parseCSVLine(line: string, delimiter: string): string[] {

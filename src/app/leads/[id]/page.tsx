@@ -5,6 +5,7 @@ import { getUser } from '@/lib/auth-actions';
 import { StatusSelector } from '@/components/StatusSelector';
 import { ActivityForm } from '@/components/ActivityForm';
 import { ActivityList } from '@/components/ActivityList';
+import { ContactsSection } from '@/components/ContactsSection';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,6 +45,8 @@ export default async function LeadDetailPage({ params }: { params: Params }) {
     not_interested: 'Not Interested',
   };
 
+  const primaryContact = lead.primaryContact;
+
   return (
     <div>
       <Link
@@ -56,7 +59,7 @@ export default async function LeadDetailPage({ params }: { params: Params }) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left column - Lead details */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Company & Contact Info */}
+          {/* Company Info */}
           <div className="bg-white rounded-lg border border-gray-200 p-6">
             <div className="flex justify-between items-start mb-4">
               <div>
@@ -67,57 +70,36 @@ export default async function LeadDetailPage({ params }: { params: Params }) {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
-              {/* Contact */}
-              <div>
-                <h3 className="text-sm font-semibold text-gray-500 uppercase mb-3">Contact</h3>
-                <div className="space-y-2">
-                  <p className="text-gray-900 font-medium">
-                    {lead.firstName} {lead.lastName}
-                  </p>
-                  {lead.jobTitle && <p className="text-gray-600">{lead.jobTitle}</p>}
-                  {lead.jobFunction && <p className="text-gray-500 text-sm">{lead.jobFunction}</p>}
+              {/* Primary Contact Summary */}
+              {primaryContact && (
+                <div>
+                  <h3 className="text-sm font-semibold text-gray-500 uppercase mb-3">Primary Contact</h3>
+                  <div className="space-y-2">
+                    <p className="text-gray-900 font-medium">
+                      {primaryContact.firstName} {primaryContact.lastName}
+                    </p>
+                    {primaryContact.jobTitle && <p className="text-gray-600">{primaryContact.jobTitle}</p>}
+                    {primaryContact.emailAddress && (
+                      <a href={`mailto:${primaryContact.emailAddress}`} className="text-blue-600 hover:underline text-sm block">
+                        {primaryContact.emailAddress}
+                      </a>
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
 
-              {/* Phone Numbers */}
+              {/* Company Phone */}
               <div>
-                <h3 className="text-sm font-semibold text-gray-500 uppercase mb-3">Phone</h3>
+                <h3 className="text-sm font-semibold text-gray-500 uppercase mb-3">Company Phone</h3>
                 <div className="space-y-2">
-                  {lead.directPhoneNumber && (
-                    <p>
-                      <span className="text-gray-500 text-sm">Direct: </span>
-                      <a href={`tel:${lead.directPhoneNumber}`} className="text-blue-600 hover:underline">
-                        {lead.directPhoneNumber}
-                      </a>
-                    </p>
-                  )}
-                  {lead.mobilePhone && (
-                    <p>
-                      <span className="text-gray-500 text-sm">Mobile: </span>
-                      <a href={`tel:${lead.mobilePhone}`} className="text-blue-600 hover:underline">
-                        {lead.mobilePhone}
-                      </a>
-                    </p>
-                  )}
-                  {lead.companyHqPhone && (
-                    <p>
-                      <span className="text-gray-500 text-sm">HQ: </span>
-                      <a href={`tel:${lead.companyHqPhone}`} className="text-blue-600 hover:underline">
-                        {lead.companyHqPhone}
-                      </a>
-                    </p>
+                  {lead.companyHqPhone ? (
+                    <a href={`tel:${lead.companyHqPhone}`} className="text-blue-600 hover:underline">
+                      {lead.companyHqPhone}
+                    </a>
+                  ) : (
+                    <span className="text-gray-400">Not available</span>
                   )}
                 </div>
-              </div>
-
-              {/* Email */}
-              <div>
-                <h3 className="text-sm font-semibold text-gray-500 uppercase mb-3">Email</h3>
-                {lead.emailAddress && (
-                  <a href={`mailto:${lead.emailAddress}`} className="text-blue-600 hover:underline">
-                    {lead.emailAddress}
-                  </a>
-                )}
               </div>
 
               {/* Address */}
@@ -186,16 +168,6 @@ export default async function LeadDetailPage({ params }: { params: Params }) {
                   LinkedIn ↗
                 </a>
               )}
-              {lead.linkedinContactProfileUrl && (
-                <a
-                  href={lead.linkedinContactProfileUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-600 hover:underline text-sm"
-                >
-                  Contact LinkedIn ↗
-                </a>
-              )}
               {lead.facebookCompanyProfileUrl && (
                 <a
                   href={lead.facebookCompanyProfileUrl}
@@ -219,6 +191,9 @@ export default async function LeadDetailPage({ params }: { params: Params }) {
             </div>
           </div>
 
+          {/* Contacts Section */}
+          <ContactsSection leadId={lead.id} contacts={lead.contacts} />
+
           {/* Extra Fields (from unmapped CSV columns) */}
           {lead.extraFields && Object.keys(lead.extraFields).length > 0 && (
             <div className="bg-white rounded-lg border border-gray-200 p-6">
@@ -239,7 +214,7 @@ export default async function LeadDetailPage({ params }: { params: Params }) {
         <div className="space-y-6">
           <div className="bg-white rounded-lg border border-gray-200 p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Log Activity</h2>
-            <ActivityForm leadId={lead.id} />
+            <ActivityForm leadId={lead.id} contacts={lead.contacts} />
           </div>
 
           <div className="bg-white rounded-lg border border-gray-200 p-6">
